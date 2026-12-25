@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vườn Thuốc Nam Mẫu – Trạm Y tế xã Cái Nhum</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f7f5;
+      color: #1f2937;
+    }
+    .qr-box img, .qr-box canvas {
+      margin: 0 auto;
+      display: block;
+    }
+    @media print {
+      body { background: #fff !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 12px !important;
+      }
+      .qr-card-print {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border: 2px solid #065f46 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-emerald-800 text-white shadow-md no-print sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shadow-inner shrink-0">
+          <i data-lucide="sprout" class="w-6 h-6 text-emerald-50"></i>
+        </div>
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold leading-tight">UBND xã Cái Nhum • Bộ tiêu chí 1300/QĐ-BYT</p>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Vườn Thuốc Nam Mẫu – Trạm Y tế xã Cái Nhum</h1>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button id="tab-list" onclick="switchView('list')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white transition flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i> Quản lý cây
+        </button>
+        <button id="tab-scan" onclick="switchView('scan')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-900/60 hover:bg-emerald-700 text-emerald-100 transition flex items-center gap-1.5">
+          <i data-lucide="smartphone" class="w-4 h-4"></i> Giao diện người dân
+        </button>
+        <button id="tab-print" onclick="switchView('print')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-900/60 hover:bg-emerald-700 text-emerald-100 transition flex items-center gap-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i> In thẻ QR
+        </button>
+        <button onclick="openFormModal()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-400 hover:bg-amber-300 text-emerald-950 transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i> Thêm cây
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
+
+    <!-- Stats Row (shown in list view) -->
+    <section id="stats-section" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5 no-print">
+      <div class="bg-white rounded-xl p-3.5 shadow-sm border border-emerald-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+          <i data-lucide="leaf" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 font-medium">Tổng số loài cây</p>
+          <p id="stat-total" class="text-xl font-extrabold text-emerald-900">0</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl p-3.5 shadow-sm border border-emerald-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 font-medium">Nhóm bệnh (Bộ Y tế)</p>
+          <p id="stat-groups" class="text-xl font-extrabold text-teal-900">9</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl p-3.5 shadow-sm border border-emerald-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+          <i data-lucide="qr-code" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 font-medium">Đã tạo mã QR</p>
+          <p id="stat-qr" class="text-xl font-extrabold text-blue-900">0</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl p-3.5 shadow-sm border border-emerald-100 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="droplets" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 font-medium">Cần chăm sóc / tưới</p>
+          <p id="stat-care" class="text-xl font-extrabold text-amber-900">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: Management List -->
+    <section id="view-list" class="no-print">
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-xl p-3.5 shadow-sm border border-gray-200 mb-5 flex flex-col md:flex-row gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="search-input" type="text" placeholder="Tìm theo tên cây, tên khoa học hoặc công dụng (vd: trị ho, sốt, dạ dày)..."
+            class="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <select id="group-filter" class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 md:w-72">
+          <option value="all">Tất cả 9 nhóm bệnh</option>
+        </select>
+        <select id="status-filter" class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 md:w-44">
+          <option value="all">Mọi tình trạng</option>
+          <option value="Tốt">Phát triển tốt</option>
+          <option value="Cần tưới">Cần tưới / chăm sóc</option>
+          <option value="Mới trồng">Mới trồng</option>
+        </select>
+      </div>
+
+      <!-- Cards Grid -->
+      <div id="plants-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="empty-state" class="hidden bg-white rounded-xl p-10 text-center border border-gray-200">
+        <i data-lucide="search-x" class="w-10 h-10 text-gray-400 mx-auto mb-2"></i>
+        <p class="text-sm font-medium text-gray-600">Không tìm thấy cây thuốc phù hợp.</p>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Citizen Mobile QR View -->
+    <section id="view-scan" class="hidden no-print">
+      <div class="max-w-lg mx-auto">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mb-4 flex items-center justify-between gap-2">
+          <div class="text-xs text-emerald-900">
+            <span class="font-bold">Mô phỏng khi người dân quét mã QR trên thân cây:</span> Chọn bất kỳ loài cây nào bên dưới để xem màn hình hiển thị trên điện thoại.
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <select id="citizen-select" onchange="selectCitizenPlant(this.value)" class="w-full px-3 py-2.5 text-sm font-medium border border-emerald-300 rounded-xl bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+        </div>
+
+        <!-- Phone Card Preview -->
+        <div id="citizen-card" class="bg-white rounded-3xl shadow-xl border-4 border-gray-900 overflow-hidden">
+          <div class="bg-emerald-800 text-white px-5 pt-5 pb-6 relative">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-[11px] font-semibold uppercase tracking-wider bg-emerald-700/80 px-2.5 py-1 rounded-full">Trạm Y tế xã Cái Nhum</span>
+              <span id="cit-code" class="text-xs font-mono bg-white/20 px-2 py-0.5 rounded">YT-01</span>
+            </div>
+            <h2 id="cit-name" class="text-2xl font-extrabold leading-tight mb-1">Tía tô</h2>
+            <p id="cit-sci" class="text-sm italic text-emerald-100">Perilla frutescens</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <span id="cit-group" class="text-xs font-semibold bg-amber-400 text-emerald-950 px-2.5 py-1 rounded-full">Nhóm 1</span>
+              <span id="cit-zone" class="text-xs font-medium bg-emerald-900/50 text-emerald-50 px-2.5 py-1 rounded-full">Ô số A1</span>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <div class="bg-emerald-50 rounded-xl p-3.5 border border-emerald-100">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1 flex items-center gap-1.5">
+                <i data-lucide="scissors" class="w-3.5 h-3.5"></i> Bộ phận dùng
+              </h3>
+              <p id="cit-part" class="text-sm text-gray-800 font-medium"></p>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1 flex items-center gap-1.5">
+                <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i> Công dụng chính
+              </h3>
+              <p id="cit-uses" class="text-sm text-gray-700 leading-relaxed"></p>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1 flex items-center gap-1.5">
+                <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Cách dùng dân gian tham khảo
+              </h3>
+              <p id="cit-usage" class="text-sm text-gray-700 leading-relaxed"></p>
+            </div>
+
+            <div class="bg-amber-50 rounded-xl p-3 border border-amber-200 flex gap-2.5">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+              <p id="cit-note" class="text-xs text-amber-900 leading-relaxed"></p>
+            </div>
+
+            <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-3">
+              <div class="text-[11px] text-gray-500">
+                <p class="font-semibold text-gray-700">Hỗ trợ y tế tại trạm</p>
+                <p>Tham khảo bác sĩ/y sĩ YHCT trước khi dùng dài ngày.</p>
+              </div>
+              <div id="cit-qr" class="qr-box p-1 bg-white border border-gray-200 rounded-lg shrink-0"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Printable QR Nameplates -->
+    <section id="view-print" class="hidden">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-200 mb-5 no-print space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-gray-900">In hàng loạt bảng tên & mã QR gắn thân cây</h2>
+            <p class="text-xs text-gray-500">Khổ thiết kế chuẩn, có thể in ra giấy cứng hoặc ép plastic gắn trực tiếp lên chậu/thân cây.</p>
+          </div>
+          <button onclick="safePrint()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-lg flex items-center gap-2 shadow-sm">
+            <i data-lucide="printer" class="w-4 h-4"></i> In bảng tên ngay
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-gray-100 flex flex-col sm:flex-row gap-3 items-start sm:items-end">
+          <div class="flex-1 w-full">
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Đường dẫn gốc (URL) khi đưa app lên mạng (tùy chọn)</label>
+            <input id="base-url-input" type="text" placeholder="Ví dụ: https://tramytecainhum.vn/vuon-thuoc-nam.html (để trống sẽ lưu mã thông tin cây trực tiếp)"
+              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <button onclick="renderPrintGrid()" class="px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white text-sm font-semibold rounded-lg shrink-0">
+            Cập nhật mã QR
+          </button>
+        </div>
+      </div>
+
+      <div id="print-grid" class="print-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Single QR Preview -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl relative">
+      <button onclick="closeQrModal()" class="absolute right-3 top-3 p-1.5 rounded-full hover:bg-gray-100 text-gray-500">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="text-center">
+        <p class="text-[11px] uppercase tracking-wider font-bold text-emerald-700">Trạm Y tế xã Cái Nhum</p>
+        <h3 id="modal-qr-title" class="text-xl font-extrabold text-gray-900 mt-0.5"></h3>
+        <p id="modal-qr-sci" class="text-xs italic text-gray-500 mb-4"></p>
+        <div id="modal-qr-container" class="qr-box p-3 bg-white border-2 border-emerald-700 rounded-xl inline-block mb-3"></div>
+        <p id="modal-qr-uses" class="text-xs text-gray-700 mb-4"></p>
+        <div class="flex gap-2">
+          <button id="modal-qr-open-citizen" class="flex-1 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold rounded-lg">
+            Xem như người dân
+          </button>
+          <button onclick="downloadModalQr()" class="px-3 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs sm:text-sm font-semibold rounded-lg">
+            Tải PNG
+          </button>
+          <button onclick="safePrint()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-semibold rounded-lg">
+            In
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Plant -->
+  <div id="form-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-2xl relative">
+      <button onclick="closeFormModal()" class="absolute right-3 top-3 p-1.5 rounded-full hover:bg-gray-100 text-gray-500">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 id="form-modal-title" class="text-lg font-extrabold text-emerald-900 mb-4">Thêm loài cây thuốc nam mới</h3>
+      <form id="plant-form" class="space-y-3">
+        <input type="hidden" id="f-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Tên tiếng Việt *</label>
+            <input id="f-name" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Tên khoa học</label>
+            <input id="f-sci" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Nhóm bệnh (Bộ Y tế) *</label>
+            <select id="f-group" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Vị trí / Ô trồng</label>
+            <input id="f-zone" placeholder="VD: Ô A1, Chậu 05" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Bộ phận dùng *</label>
+            <input id="f-part" required placeholder="VD: Lá tươi, thân rễ" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Tình trạng cây</label>
+            <select id="f-status" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <option value="Tốt">Tốt</option>
+              <option value="Cần tưới">Cần tưới</option>
+              <option value="Mới trồng">Mới trồng</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Công dụng chính *</label>
+          <textarea id="f-uses" required rows="2" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Cách dùng dân gian tham khảo</label>
+          <textarea id="f-usage" rows="2" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Lưu ý an toàn</label>
+          <input id="f-note" value="Không tự ý dùng liều cao; phụ nữ mang thai và trẻ nhỏ cần hỏi ý kiến nhân viên y tế." class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeFormModal()" class="px-4 py-2 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg">Hủy</button>
+          <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg">Lưu cây thuốc</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Delete Confirmation -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl relative text-center">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-gray-900 mb-1">Xóa loài cây này?</h3>
+      <p id="delete-modal-text" class="text-sm text-gray-600 mb-5"></p>
+      <div class="flex gap-2">
+        <button onclick="closeDeleteModal()" class="flex-1 py-2 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg">Hủy</button>
+        <button id="confirm-delete-btn" onclick="confirmDeletePlant()" class="flex-1 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg">Xóa cây</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg no-print"></div>
+
+  <script>
+    const GROUPS = [
+      '1. Giải cảm, hạ sốt',
+      '2. Chữa ho, hô hấp',
+      '3. Tiêu hóa, tiêu chảy, dạ dày',
+      '4. Mụn nhọt, mẩn ngứa, ngoài da',
+      '5. Đau nhức xương khớp, tê thấp',
+      '6. Thanh nhiệt, giải độc, lợi tiểu',
+      '7. An thần, bồi bổ, tăng lực',
+      '8. Cầm máu, tiêu viêm, sơ cứu',
+      '9. Phụ nữ, trẻ em & bệnh khác'
+    ];
+
+    const DEFAULT_NOTE = 'Chỉ mang tính tham khảo dân gian. Không tự ý dùng liều cao; phụ nữ mang thai, trẻ nhỏ hoặc người có bệnh nền nên hỏi ý kiến nhân viên y tế Trạm Y tế xã Cái Nhum.';
+
+    const INITIAL_PLANTS = [
+      { id: 1, code: 'CN-01', name: 'Tía tô', sci: 'Perilla frutescens', group: GROUPS[0], zone: 'Ô A1', part: 'Lá, cành, hạt', uses: 'Giải cảm lạnh, ra mồ hôi, giảm ho, an thai.', usage: 'Nấu cháo nóng với lá tía tô hoặc hãm 10–15g lá tươi uống khi mới cảm lạnh.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 2, code: 'CN-02', name: 'Kinh giới', sci: 'Elsholtzia ciliata', group: GROUPS[0], zone: 'Ô A2', part: 'Toàn cây trên mặt đất', uses: 'Giải cảm, chữa dị ứng, mẩn ngứa, cầm máu.', usage: 'Sắc 10–16g uống trị cảm sốt hoặc giã lá tươi đắp ngoài da khi mẩn ngứa.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 3, code: 'CN-03', name: 'Sả', sci: 'Cymbopogon citratus', group: GROUPS[0], zone: 'Ô A3', part: 'Thân rễ, lá', uses: 'Xông giải cảm, hạ sốt, giải độc, đuổi muỗi.', usage: 'Đập dập 2–3 củ sả nấu cùng lá bưởi, tía tô để xông giải cảm.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 4, code: 'CN-04', name: 'Gừng', sci: 'Zingiber officinale', group: GROUPS[0], zone: 'Ô A4', part: 'Thân rễ (củ)', uses: 'Làm ấm, giải cảm lạnh, giảm buồn nôn, đau bụng lạnh.', usage: 'Thái 3–5 lát gừng tươi hãm nước sôi với chút đường phèn uống ấm.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 5, code: 'CN-05', name: 'Bạc hà', sci: 'Mentha arvensis', group: GROUPS[0], zone: 'Ô A5', part: 'Toàn cây trên mặt đất', uses: 'Giải cảm nóng, giảm đau đầu, thông ngạt mũi.', usage: 'Hãm 5–10g lá tươi uống hoặc xông hơi giúp thông mũi.', status: 'Cần tưới', note: DEFAULT_NOTE },
+
+      { id: 6, code: 'CN-06', name: 'Húng chanh (Tần dày lá)', sci: 'Plectranthus amboinicus', group: GROUPS[1], zone: 'Ô B1', part: 'Lá tươi', uses: 'Trị ho, viêm họng, khàn tiếng, giải cảm.', usage: 'Hấp cách thủy 5–7 lá tươi với đường phèn hoặc mật ong (trẻ > 1 tuổi).', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 7, code: 'CN-07', name: 'Hẹ', sci: 'Allium tuberosum', group: GROUPS[1], zone: 'Ô B2', part: 'Lá, hạt', uses: 'Trị ho trẻ em, tiêu đờm, kháng khuẩn nhẹ.', usage: 'Hấp cách thủy 1 nắm lá hẹ với đường phèn, chắt nước uống ấm.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 8, code: 'CN-08', name: 'Bách bộ', sci: 'Stemona tuberosa', group: GROUPS[1], zone: 'Ô B3', part: 'Rễ củ', uses: 'Trị ho dai dẳng, ho lao, long đờm.', usage: 'Sắc 8–12g rễ khô uống chia 2 lần trong ngày.', status: 'Mới trồng', note: DEFAULT_NOTE },
+      { id: 9, code: 'CN-09', name: 'Rẻ quạt (Xạ can)', sci: 'Belamcanda chinensis', group: GROUPS[1], zone: 'Ô B4', part: 'Thân rễ', uses: 'Trị viêm họng, sưng amidan, ho có đờm.', usage: 'Rửa sạch 3–5g thân rễ khô sắc uống hoặc ngậm nhả nước.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 10, code: 'CN-10', name: 'Húng quế', sci: 'Ocimum basilicum', group: GROUPS[1], zone: 'Ô B5', part: 'Lá, hạt', uses: 'Giảm ho, thông mũi, hỗ trợ tiêu hóa.', usage: 'Ăn sống kèm bữa ăn hoặc hãm trà lá tươi uống ấm.', status: 'Tốt', note: DEFAULT_NOTE },
+
+      { id: 11, code: 'CN-11', name: 'Ổi (búp ổi)', sci: 'Psidium guajava', group: GROUPS[2], zone: 'Ô C1', part: 'Búp non, lá non', uses: 'Cầm tiêu chảy, trị rối loạn tiêu hóa.', usage: 'Rửa sạch 7–9 búp ổi non, nhai với vài hạt muối hoặc sắc uống.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 12, code: 'CN-12', name: 'Mơ lông (Tam thể)', sci: 'Paederia lanuginosa', group: GROUPS[2], zone: 'Ô C2', part: 'Lá', uses: 'Trị kiết lỵ, đầy bụng, ăn không tiêu.', usage: 'Rửa sạch lá mơ thái nhỏ trộn trứng gà áp chảo (không dầu mỡ).', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 13, code: 'CN-13', name: 'Nghệ vàng', sci: 'Curcuma longa', group: GROUPS[2], zone: 'Ô C3', part: 'Thân rễ (củ)', uses: 'Hỗ trợ viêm loét dạ dày, làm lành vết thương.', usage: 'Dùng tinh bột nghệ pha nước ấm trước bữa ăn 30 phút.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 14, code: 'CN-14', name: 'Khổ sâm cho lá', sci: 'Croton tonkinensis', group: GROUPS[2], zone: 'Ô C4', part: 'Lá', uses: 'Trị đau bụng, viêm loét dạ dày, đại tràng.', usage: 'Sắc 10–15g lá khô uống thay trà trong ngày.', status: 'Cần tưới', note: DEFAULT_NOTE },
+      { id: 15, code: 'CN-15', name: 'Riềng', sci: 'Alpinia officinarum', group: GROUPS[2], zone: 'Ô C5', part: 'Thân rễ', uses: 'Trị đau bụng lạnh, đầy hơi, khó tiêu.', usage: 'Sắc 6–10g riềng tươi với vài lát gừng uống ấm.', status: 'Tốt', note: DEFAULT_NOTE },
+
+      { id: 16, code: 'CN-16', name: 'Sài đất', sci: 'Sphagneticola calendulacea', group: GROUPS[3], zone: 'Ô D1', part: 'Toàn cây', uses: 'Thanh nhiệt, trị rôm sảy, mụn nhọt, lở ngứa.', usage: 'Nấu nước tắm trị rôm sảy hoặc giã đắp ngoài da vùng mụn nhọt.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 17, code: 'CN-17', name: 'Kim ngân', sci: 'Lonicera japonica', group: GROUPS[3], zone: 'Ô D2', part: 'Hoa, cành lá', uses: 'Kháng viêm, giải độc, trị mụn nhọt, dị ứng.', usage: 'Sắc 12–16g cành lá hoặc hoa uống trong ngày.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 18, code: 'CN-18', name: 'Ké đầu ngựa', sci: 'Xanthium strumarium', group: GROUPS[3], zone: 'Ô D3', part: 'Quả, toàn cây', uses: 'Trị mẩn ngứa, mày đay, viêm mũi dị ứng.', usage: 'Sao vàng 8–12g quả ké rồi sắc uống theo hướng dẫn thầy thuốc.', status: 'Tốt', note: 'Quả ké phải sao bỏ gai trước khi dùng; không dùng quá liều.' },
+      { id: 19, code: 'CN-19', name: 'Nha đam (Lô hội)', sci: 'Aloe vera', group: GROUPS[3], zone: 'Ô D4', part: 'Nhựa, thịt lá', uses: 'Làm dịu bỏng nhẹ, dưỡng da, nhuận tràng.', usage: 'Rửa sạch nhựa vàng, dùng gel trong bôi trực tiếp lên vết bỏng nhẹ.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 20, code: 'CN-20', name: 'Dền gai', sci: 'Amaranthus spinosus', group: GROUPS[3], zone: 'Ô D5', part: 'Toàn cây', uses: 'Đắp mụn nhọt, tiêu viêm, thanh nhiệt.', usage: 'Giã nát lá non với chút muối đắp lên mụn nhọt chưa vỡ.', status: 'Tốt', note: DEFAULT_NOTE },
+
+      { id: 21, code: 'CN-21', name: 'Lá lốt', sci: 'Piper lolot', group: GROUPS[4], zone: 'Ô E1', part: 'Lá, thân, rễ', uses: 'Trị đau nhức xương khớp, tê bì chân tay.', usage: 'Sắc 10–15g lá khô uống sau ăn tối hoặc nấu nước ngâm chân.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 22, code: 'CN-22', name: 'Ngải cứu', sci: 'Artemisia vulgaris', group: GROUPS[4], zone: 'Ô E2', part: 'Lá, cành', uses: 'Giảm đau lưng, đau thần kinh tọa, điều hòa kinh nguyệt.', usage: 'Sao nóng ngải cứu với muối hột bọc vải chườm vùng đau nhức.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 23, code: 'CN-23', name: 'Thiên niên kiện', sci: 'Homalomena occulta', group: GROUPS[4], zone: 'Ô E3', part: 'Thân rễ', uses: 'Trừ phong thấp, trị đau mỏi gối, tê thấp.', usage: 'Sắc 6–12g thân rễ khô hoặc dùng theo bài thuốc YHCT.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 24, code: 'CN-24', name: 'Cỏ xước (Ngưu tất nam)', sci: 'Achyranthes aspera', group: GROUPS[4], zone: 'Ô E4', part: 'Rễ, toàn cây', uses: 'Trị đau nhức xương khớp, sưng đầu gối, lợi tiểu.', usage: 'Sắc 15–20g toàn cây hoặc rễ phơi khô uống trong ngày.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 25, code: 'CN-25', name: 'Xấu hổ (Trinh nữ)', sci: 'Mimosa pudica', group: GROUPS[4], zone: 'Ô E5', part: 'Rễ, cành lá', uses: 'Giảm đau nhức xương khớp, an thần.', usage: 'Sao vàng 12–15g rễ cây xấu hổ sắc uống buổi tối.', status: 'Tốt', note: DEFAULT_NOTE },
+
+      { id: 26, code: 'CN-26', name: 'Mã đề', sci: 'Plantago major', group: GROUPS[5], zone: 'Ô F1', part: 'Lá, hạt', uses: 'Lợi tiểu, thanh nhiệt, trị viêm đường tiết niệu.', usage: 'Sắc 10–15g lá tươi hoặc khô uống thay nước ban ngày.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 27, code: 'CN-27', name: 'Kim tiền thảo', sci: 'Desmodium styracifolium', group: GROUPS[5], zone: 'Ô F2', part: 'Toàn cây', uses: 'Hỗ trợ sỏi thận, sỏi tiết niệu, lợi tiểu.', usage: 'Sắc 15–30g cây khô uống nhiều nước trong ngày.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 28, code: 'CN-28', name: 'Rau má', sci: 'Centella asiatica', group: GROUPS[5], zone: 'Ô F3', part: 'Toàn cây', uses: 'Thanh nhiệt, giải độc, mát gan, lành sẹo.', usage: 'Rửa sạch xay nước uống tươi hoặc nấu canh giải nhiệt.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 29, code: 'CN-29', name: 'Cỏ tranh', sci: 'Imperata cylindrica', group: GROUPS[5], zone: 'Ô F4', part: 'Thân rễ', uses: 'Lợi tiểu, thanh nhiệt, hỗ trợ hạ sốt.', usage: 'Rửa sạch 20–30g rễ cỏ tranh sắc lấy nước uống mát.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 30, code: 'CN-30', name: 'Diệp hạ châu (Chó đẻ)', sci: 'Phyllanthus urinaria', group: GROUPS[5], zone: 'Ô F5', part: 'Toàn cây', uses: 'Thanh nhiệt, giải độc gan, lợi tiểu.', usage: 'Phơi khô 10–15g hãm nước uống (không dùng liên tục quá dài).', status: 'Cần tưới', note: DEFAULT_NOTE },
+
+      { id: 31, code: 'CN-31', name: 'Đinh lăng', sci: 'Polyscias fruticosa', group: GROUPS[6], zone: 'Ô G1', part: 'Rễ, lá', uses: 'Bồi bổ sức khỏe, tăng trí nhớ, lợi sữa.', usage: 'Nấu nước lá tươi hoặc sắc 10–15g rễ khô uống bồi bổ.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 32, code: 'CN-32', name: 'Lạc tiên (Chùm bao)', sci: 'Passiflora foetida', group: GROUPS[6], zone: 'Ô G2', part: 'Dây, lá', uses: 'An thần, dễ ngủ, thanh nhiệt.', usage: 'Luộc đọt ăn hoặc sắc 15–20g dây lá khô uống trước khi ngủ.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 33, code: 'CN-33', name: 'Vông nem', sci: 'Erythrina variegata', group: GROUPS[6], zone: 'Ô G3', part: 'Lá', uses: 'An thần, hỗ trợ mất ngủ, hạ huyết áp nhẹ.', usage: 'Hãm hoặc sắc 10–16g lá uống buổi chiều tối.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 34, code: 'CN-34', name: 'Bố chính sâm', sci: 'Abelmoschus sagittifolius', group: GROUPS[6], zone: 'Ô G4', part: 'Rễ củ', uses: 'Bồi bổ cơ thể, giảm ho, thanh nhiệt.', usage: 'Hầm với thức ăn bổ dưỡng hoặc sắc 12–16g rễ khô.', status: 'Mới trồng', note: DEFAULT_NOTE },
+      { id: 35, code: 'CN-35', name: 'Dâu tằm', sci: 'Morus alba', group: GROUPS[6], zone: 'Ô G5', part: 'Lá, quả, rễ', uses: 'An thần, bổ huyết, hỗ trợ sáng mắt.', usage: 'Hãm lá dâu tằm khô uống thanh nhiệt hoặc ngâm siro quả dâu.', status: 'Tốt', note: DEFAULT_NOTE },
+
+      { id: 36, code: 'CN-36', name: 'Nhọ nồi (Cỏ mực)', sci: 'Eclipta prostrata', group: GROUPS[7], zone: 'Ô H1', part: 'Toàn cây', uses: 'Cầm máu, hạ sốt, thanh nhiệt.', usage: 'Giã nát lá tươi đắp cầm máu ngoài da hoặc sắc 15–20g uống.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 37, code: 'CN-37', name: 'Huyết dụ', sci: 'Cordyline fruticosa', group: GROUPS[7], zone: 'Ô H2', part: 'Lá', uses: 'Cầm máu (rong kinh, chảy máu cam), tiêu viêm.', usage: 'Sắc 15–20g lá tươi uống chia 2 lần trong ngày.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 38, code: 'CN-38', name: 'Trắc bách diệp', sci: 'Platycladus orientalis', group: GROUPS[7], zone: 'Ô H3', part: 'Lá, hạt', uses: 'Cầm máu, an thần (từ hạt).', usage: 'Sao cháy cạnh 10–15g lá sắc uống theo hướng dẫn YHCT.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 39, code: 'CN-39', name: 'Diếp cá', sci: 'Houttuynia cordata', group: GROUPS[7], zone: 'Ô H4', part: 'Toàn cây', uses: 'Kháng viêm, thanh nhiệt, hỗ trợ bệnh trĩ.', usage: 'Ăn sống, xay nước uống hoặc nấu nước xông vùng trĩ.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 40, code: 'CN-40', name: 'Bỏng (Sống đời)', sci: 'Kalanchoe pinnata', group: GROUPS[7], zone: 'Ô H5', part: 'Lá', uses: 'Tiêu viêm, đắp vết bỏng nhẹ, cầm máu.', usage: 'Rửa sạch giã nát đắp lên vết bỏng nhẹ hoặc vết sưng tấy.', status: 'Tốt', note: DEFAULT_NOTE },
+
+      { id: 41, code: 'CN-41', name: 'Ích mẫu', sci: 'Leonurus japonicus', group: GROUPS[8], zone: 'Ô I1', part: 'Toàn cây trên mặt đất', uses: 'Điều hòa kinh nguyệt, hoạt huyết, lợi tiểu.', usage: 'Sắc 10–15g cây khô uống trước kỳ kinh theo hướng dẫn.', status: 'Tốt', note: 'Không dùng cho phụ nữ đang mang thai.' },
+      { id: 42, code: 'CN-42', name: 'Hương phụ (Cỏ gấu)', sci: 'Cyperus rotundus', group: GROUPS[8], zone: 'Ô I2', part: 'Thân rễ', uses: 'Điều kinh, giảm đau bụng kinh, đau dạ dày.', usage: 'Chế giấm/muối 8–12g thân rễ khô sắc uống.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 43, code: 'CN-43', name: 'Dừa cạn', sci: 'Catharanthus roseus', group: GROUPS[8], zone: 'Ô I3', part: 'Lá, rễ', uses: 'Hỗ trợ ổn định huyết áp, thanh nhiệt.', usage: 'Chỉ dùng theo đúng chỉ định của thầy thuốc YHCT.', status: 'Tốt', note: 'Không tự ý dùng liều cao tại nhà.' },
+      { id: 44, code: 'CN-44', name: 'Lược vàng', sci: 'Callisia fragrans', group: GROUPS[8], zone: 'Ô I4', part: 'Lá, thân', uses: 'Hỗ trợ kháng viêm, giảm đau nhức.', usage: 'Dùng ngoài xoa bóp hoặc theo hướng dẫn của y sĩ YHCT.', status: 'Tốt', note: DEFAULT_NOTE },
+      { id: 45, code: 'CN-45', name: 'Dây thìa canh', sci: 'Gymnema sylvestre', group: GROUPS[8], zone: 'Ô I5', part: 'Dây, lá', uses: 'Hỗ trợ kiểm soát đường huyết.', usage: 'Hãm 15–20g lá khô uống sau ăn (không thay thế thuốc điều trị).', status: 'Tốt', note: 'Người bệnh tiểu đường vẫn cần tuân thủ đơn thuốc bác sĩ.' }
+    ];
+
+    const STORAGE_KEY = 'tyt_cai_nhum_vuon_thuoc_nam_v1';
+    let plants = [];
+    let currentCitizenId = 1;
+
+    function loadPlants() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          plants = JSON.parse(saved);
+          return;
+        }
+      } catch (e) {}
+      plants = [...INITIAL_PLANTS];
+    }
+
+    function savePlants() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(plants));
+      } catch (e) {}
+    }
+
+    function removeTones(str) {
+      return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+    }
+
+    function getQrPayload(plant) {
+      const baseInput = document.getElementById('base-url-input');
+      const baseUrl = baseInput ? baseInput.value.trim() : '';
+      if (baseUrl) {
+        const cleanBase = baseUrl.split('#')[0];
+        return `${cleanBase}#cay=${plant.id}`;
+      }
+      const shortName = removeTones(plant.name);
+      const shortSci = removeTones(plant.sci || '');
+      return `TYT Cai Nhum | ${plant.code}: ${shortName} (${shortSci})`.slice(0, 120);
+    }
+
+    function makeQR(el, text, size) {
+      if (!el) return;
+      el.innerHTML = '';
+      if (typeof QRCode === 'undefined') {
+        el.innerHTML = `<div style="width:${size}px;height:${size}px" class="flex items-center justify-center bg-emerald-50 text-emerald-800 text-[10px] font-bold text-center p-1 border border-emerald-200 rounded">Mã QR<br>${text.slice(0, 12)}</div>`;
+        return;
+      }
+      try {
+        new QRCode(el, {
+          text: text,
+          width: size,
+          height: size,
+          colorDark: '#064e3b',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.L
+        });
+      } catch (err) {
+        try {
+          new QRCode(el, {
+            text: removeTones(text).slice(0, 60),
+            width: size,
+            height: size,
+            colorDark: '#064e3b',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.L
+          });
+        } catch (err2) {
+          el.innerHTML = `<div class="text-[10px] text-red-600 p-2">Lỗi tạo QR</div>`;
+        }
+      }
+    }
+
+    function safePrint() {
+      try {
+        window.print();
+        showToast('Đang mở hộp thoại in. Nếu trình duyệt không tự mở, hãy nhấn Ctrl + P.');
+      } catch (e) {
+        showToast('Hãy nhấn Ctrl + P để in thẻ QR.');
+      }
+    }
+
+    function downloadModalQr() {
+      const container = document.getElementById('modal-qr-container');
+      const canvas = container.querySelector('canvas');
+      const img = container.querySelector('img');
+      const title = (document.getElementById('modal-qr-title').textContent || 'ma-qr').trim();
+      let dataUrl = '';
+      if (canvas) {
+        dataUrl = canvas.toDataURL('image/png');
+      } else if (img && img.src) {
+        dataUrl = img.src;
+      }
+      if (!dataUrl) {
+        showToast('Chưa có ảnh QR để tải.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `QR-${removeTones(title).replace(/\s+/g, '-')}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Đã tải ảnh mã QR!');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function populateGroupSelects() {
+      const filter = document.getElementById('group-filter');
+      const formSel = document.getElementById('f-group');
+      GROUPS.forEach(g => {
+        const o1 = document.createElement('option');
+        o1.value = g; o1.textContent = g;
+        filter.appendChild(o1);
+        const o2 = document.createElement('option');
+        o2.value = g; o2.textContent = g;
+        formSel.appendChild(o2);
+      });
+    }
+
+    function updateStats() {
+      document.getElementById('stat-total').textContent = plants.length;
+      document.getElementById('stat-qr').textContent = plants.length;
+      const careCount = plants.filter(p => p.status !== 'Tốt').length;
+      document.getElementById('stat-care').textContent = careCount;
+    }
+
+    function statusBadgeClass(status) {
+      if (status === 'Tốt') return 'bg-emerald-100 text-emerald-800';
+      if (status === 'Cần tưới') return 'bg-amber-100 text-amber-800';
+      return 'bg-blue-100 text-blue-800';
+    }
+
+    function renderList() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const grp = document.getElementById('group-filter').value;
+      const st = document.getElementById('status-filter').value;
+
+      const filtered = plants.filter(p => {
+        const matchQ = !q ||
+          p.name.toLowerCase().includes(q) ||
+          (p.sci || '').toLowerCase().includes(q) ||
+          (p.uses || '').toLowerCase().includes(q) ||
+          (p.code || '').toLowerCase().includes(q);
+        const matchG = grp === 'all' || p.group === grp;
+        const matchS = st === 'all' || p.status === st;
+        return matchQ && matchG && matchS;
+      });
+
+      const grid = document.getElementById('plants-grid');
+      const empty = document.getElementById('empty-state');
+      grid.innerHTML = '';
+
+      if (!filtered.length) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      filtered.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-xl p-4 shadow-sm border border-gray-200 hover:border-emerald-400 hover:shadow-md transition flex flex-col justify-between gap-3';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">${p.group}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusBadgeClass(p.status)} shrink-0">${p.status}</span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <h3 class="text-base font-bold text-gray-900">${p.name}</h3>
+              <span class="text-[11px] font-mono text-gray-400">${p.code}</span>
+            </div>
+            <p class="text-xs italic text-gray-500 mb-2">${p.sci || 'Chưa cập nhật tên khoa học'}</p>
+            <p class="text-xs text-gray-700 line-clamp-2"><span class="font-semibold text-gray-900">Công dụng:</span> ${p.uses}</p>
+            <p class="text-[11px] text-gray-500 mt-1"><span class="font-medium">Vị trí:</span> ${p.zone || 'Chưa ghi'} • <span class="font-medium">Dùng:</span> ${p.part}</p>
+          </div>
+          <div class="pt-2.5 border-t border-gray-100 flex items-center justify-between gap-1.5">
+            <button onclick="openQrModal(${p.id})" class="flex-1 py-1.5 px-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5">
+              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Mã QR
+            </button>
+            <button onclick="viewAsCitizen(${p.id})" class="py-1.5 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-lg flex items-center gap-1" title="Xem giao diện người dân">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="openFormModal(${p.id})" class="py-1.5 px-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-lg" title="Sửa thông tin">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="openDeleteModal(${p.id})" class="py-1.5 px-2.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold rounded-lg" title="Xóa cây">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function populateCitizenSelect() {
+      const sel = document.getElementById('citizen-select');
+      sel.innerHTML = '';
+      plants.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.code} – ${p.name} (${p.zone || 'Vườn'})`;
+        sel.appendChild(opt);
+      });
+      sel.value = currentCitizenId;
+    }
+
+    function selectCitizenPlant(id) {
+      const p = plants.find(x => x.id === Number(id)) || plants[0];
+      if (!p) return;
+      currentCitizenId = p.id;
+      document.getElementById('cit-code').textContent = p.code;
+      document.getElementById('cit-name').textContent = p.name;
+      document.getElementById('cit-sci').textContent = p.sci || '';
+      document.getElementById('cit-group').textContent = p.group;
+      document.getElementById('cit-zone').textContent = p.zone || 'Vườn mẫu';
+      document.getElementById('cit-part').textContent = p.part;
+      document.getElementById('cit-uses').textContent = p.uses;
+      document.getElementById('cit-usage').textContent = p.usage || 'Liên hệ y sĩ YHCT tại Trạm để được hướng dẫn cụ thể.';
+      document.getElementById('cit-note').textContent = p.note || DEFAULT_NOTE;
+      makeQR(document.getElementById('cit-qr'), getQrPayload(p), 72);
+    }
+
+    function viewAsCitizen(id) {
+      currentCitizenId = id;
+      switchView('scan');
+      selectCitizenPlant(id);
+    }
+
+    function renderPrintGrid() {
+      const grid = document.getElementById('print-grid');
+      grid.innerHTML = '';
+      plants.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'qr-card-print bg-white rounded-xl p-4 border-2 border-emerald-800 flex items-center gap-3.5 shadow-sm';
+        const qrId = `print-qr-${p.id}`;
+        card.innerHTML = `
+          <div id="${qrId}" class="qr-box p-1.5 bg-white border border-gray-200 rounded-lg shrink-0"></div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">TYT xã Cái Nhum • ${p.code}</p>
+            <h3 class="text-base font-extrabold text-gray-900 leading-tight truncate">${p.name}</h3>
+            <p class="text-[11px] italic text-gray-500 truncate">${p.sci || ''}</p>
+            <p class="text-[10px] font-semibold text-emerald-900 mt-1">${p.group}</p>
+            <p class="text-[11px] text-gray-700 line-clamp-2 mt-0.5">${p.uses}</p>
+          </div>
+        `;
+        grid.appendChild(card);
+        makeQR(document.getElementById(qrId), getQrPayload(p), 88);
+      });
+    }
+
+    function openQrModal(id) {
+      const p = plants.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('modal-qr-title').textContent = p.name;
+      document.getElementById('modal-qr-sci').textContent = `${p.sci || ''} • ${p.zone || ''}`;
+      document.getElementById('modal-qr-uses').textContent = p.uses;
+      makeQR(document.getElementById('modal-qr-container'), getQrPayload(p), 180);
+      document.getElementById('modal-qr-open-citizen').onclick = () => {
+        closeQrModal();
+        viewAsCitizen(p.id);
+      };
+      document.getElementById('qr-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeQrModal() {
+      document.getElementById('qr-modal').classList.add('hidden');
+    }
+
+    function openFormModal(id = null) {
+      const form = document.getElementById('plant-form');
+      form.reset();
+      if (id) {
+        const p = plants.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('form-modal-title').textContent = 'Cập nhật thông tin cây thuốc';
+        document.getElementById('f-id').value = p.id;
+        document.getElementById('f-name').value = p.name;
+        document.getElementById('f-sci').value = p.sci || '';
+        document.getElementById('f-group').value = p.group;
+        document.getElementById('f-zone').value = p.zone || '';
+        document.getElementById('f-part').value = p.part;
+        document.getElementById('f-status').value = p.status;
+        document.getElementById('f-uses').value = p.uses;
+        document.getElementById('f-usage').value = p.usage || '';
+        document.getElementById('f-note').value = p.note || DEFAULT_NOTE;
+      } else {
+        document.getElementById('form-modal-title').textContent = 'Thêm loài cây thuốc nam mới';
+        document.getElementById('f-id').value = '';
+        document.getElementById('f-note').value = DEFAULT_NOTE;
+      }
+      document.getElementById('form-modal').classList.remove('hidden');
+    }
+
+    function closeFormModal() {
+      document.getElementById('form-modal').classList.add('hidden');
+    }
+
+    let pendingDeleteId = null;
+
+    function openDeleteModal(id) {
+      const p = plants.find(x => x.id === id);
+      if (!p) return;
+      pendingDeleteId = id;
+      document.getElementById('delete-modal-text').textContent = `Bạn có chắc muốn xóa cây "${p.name}" (${p.code}) khỏi danh sách vườn thuốc nam không?`;
+      document.getElementById('delete-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+
+    function confirmDeletePlant() {
+      if (pendingDeleteId === null) return;
+      const idx = plants.findIndex(x => x.id === pendingDeleteId);
+      if (idx !== -1) {
+        const removedName = plants[idx].name;
+        plants.splice(idx, 1);
+        savePlants();
+        updateStats();
+        renderList();
+        if (currentCitizenId === pendingDeleteId && plants.length > 0) {
+          currentCitizenId = plants[0].id;
+        }
+        showToast(`Đã xóa cây "${removedName}" khỏi danh sách!`);
+      }
+      closeDeleteModal();
+    }
+
+    function switchView(view) {
+      ['list', 'scan', 'print'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+        const btn = document.getElementById(`tab-${v}`);
+        if (v === view) {
+          btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white transition flex items-center gap-1.5';
+        } else {
+          btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-900/60 hover:bg-emerald-700 text-emerald-100 transition flex items-center gap-1.5';
+        }
+      });
+      document.getElementById('stats-section').classList.toggle('hidden', view !== 'list');
+      if (view === 'scan') {
+        populateCitizenSelect();
+        selectCitizenPlant(currentCitizenId);
+      } else if (view === 'print') {
+        renderPrintGrid();
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('plant-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const idVal = document.getElementById('f-id').value;
+      const payload = {
+        name: document.getElementById('f-name').value.trim(),
+        sci: document.getElementById('f-sci').value.trim(),
+        group: document.getElementById('f-group').value,
+        zone: document.getElementById('f-zone').value.trim() || 'Vườn mẫu',
+        part: document.getElementById('f-part').value.trim(),
+        status: document.getElementById('f-status').value,
+        uses: document.getElementById('f-uses').value.trim(),
+        usage: document.getElementById('f-usage').value.trim(),
+        note: document.getElementById('f-note').value.trim() || DEFAULT_NOTE
+      };
+
+      if (idVal) {
+        const idx = plants.findIndex(x => x.id === Number(idVal));
+        if (idx !== -1) plants[idx] = { ...plants[idx], ...payload };
+        showToast('Đã cập nhật thông tin cây thuốc!');
+      } else {
+        const nextId = plants.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+        const code = `CN-${String(nextId).padStart(2, '0')}`;
+        plants.unshift({ id: nextId, code, ...payload });
+        showToast('Đã thêm cây thuốc mới và tạo mã QR!');
+      }
+      savePlants();
+      updateStats();
+      renderList();
+      closeFormModal();
+    });
+
+    document.getElementById('search-input').addEventListener('input', renderList);
+    document.getElementById('group-filter').addEventListener('change', renderList);
+    document.getElementById('status-filter').addEventListener('change', renderList);
+
+    // Init
+    loadPlants();
+    populateGroupSelects();
+    updateStats();
+    renderList();
+
+    // Check URL hash (#cay=<id>) so real QR scans open the citizen card directly
+    const hashMatch = window.location.hash.match(/cay=(\d+)/);
+    if (hashMatch) {
+      viewAsCitizen(Number(hashMatch[1]));
+    }
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
